@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.1 — 2026-12-04
+
+- Test data cleanup: the tests now use neutral example addresses and names. No functional change.
+
 ## 1.8.0 — 2026-10-26
 
 - **AI assistants can read the lab (MCP).** `POST /mcp` speaks the Model Context Protocol (Streamable HTTP), so

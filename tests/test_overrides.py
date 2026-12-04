@@ -8,9 +8,9 @@ import overrides
 
 class TagTests(unittest.TestCase):
     def test_parse_tags(self):
-        t = overrides.parse_tags(["prod", "pulse-role-shared-local-ai", "pulse-icon-brain", "pulse-ip-192-168-0-75",
+        t = overrides.parse_tags(["prod", "pulse-role-shared-local-ai", "pulse-icon-brain", "pulse-ip-10-0-0-75",
                                   "pulse-noscan"])
-        self.assertEqual(t, {"role": "shared local ai", "icon": "brain", "ip": "192.168.0.75", "noscan": True})
+        self.assertEqual(t, {"role": "shared local ai", "icon": "brain", "ip": "10.0.0.75", "noscan": True})
         self.assertEqual(overrides.parse_tags(["pulse-ignore"]), {"ignore": True})
         self.assertEqual(overrides.parse_tags([]), {})
 
@@ -32,7 +32,7 @@ class LoadTests(unittest.TestCase):
     def test_load_valid(self):
         data = {"internet": False, "router": {"name": "Gateway", "ip": "10.0.0.1"},
                 "scan": {"ports_add": [7000], "ports_remove": [21]},
-                "guests": {"103": {"role": "Home Assistant", "icon": "home", "ip": "192.168.0.75"}},
+                "guests": {"103": {"role": "Home Assistant", "icon": "home", "ip": "10.0.0.75"}},
                 "checks": [{"id": "x", "name": "X", "kind": "tcp", "host": "10.0.0.2", "port": 1, "target": 103}],
                 "hide_checks": ["105:22"]}
         self.assertEqual(overrides.load(self.write(json.dumps(data))), data)

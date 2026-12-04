@@ -6,15 +6,15 @@ from discover import Finding
 
 LXC_IFACES = [  # GET /nodes/<n>/lxc/<id>/interfaces (real shape, PVE 9)
     {"name": "lo", "inet": "127.0.0.1/8", "hwaddr": "00:00:00:00:00:00"},
-    {"name": "eth0", "inet": "192.168.0.51/22", "inet6": "fe80::be24:11ff:fea7:5365/64", "hwaddr": "bc:24:11:a7:53:65"},
+    {"name": "eth0", "inet": "10.0.0.51/22", "inet6": "fe80::be24:11ff:fea7:5365/64", "hwaddr": "bc:24:11:a7:53:65"},
     {"name": "docker0", "inet": "172.17.0.1/16"},
 ]
 AGENT_IFACES = {"result": [  # GET /nodes/<n>/qemu/<id>/agent/network-get-interfaces
     {"name": "lo", "ip-addresses": [{"ip-address": "127.0.0.1", "ip-address-type": "ipv4", "prefix": 8}]},
     {"name": "enp0s18", "ip-addresses": [{"ip-address": "fe80::1", "ip-address-type": "ipv6", "prefix": 64},
-                                         {"ip-address": "192.168.0.75", "ip-address-type": "ipv4", "prefix": 22}]},
+                                         {"ip-address": "10.0.0.75", "ip-address-type": "ipv4", "prefix": 22}]},
     {"name": "hassio", "ip-addresses": [{"ip-address": "172.30.32.1", "ip-address-type": "ipv4", "prefix": 23}]},
-    {"name": "tailscale0", "ip-addresses": [{"ip-address": "100.64.1.2", "ip-address-type": "ipv4", "prefix": 32}]},
+    {"name": "tailscale0", "ip-addresses": [{"ip-address": "198.51.100.2", "ip-address-type": "ipv4", "prefix": 32}]},
 ]}
 
 
@@ -39,14 +39,14 @@ class FakePve:
 
 class IpTests(unittest.TestCase):
     def test_extract_ips_lxc_and_agent_shapes(self):
-        self.assertEqual(discover.extract_ips(LXC_IFACES), ["192.168.0.51"])
-        self.assertEqual(discover.extract_ips(AGENT_IFACES["result"]), ["192.168.0.75", "172.30.32.1"])
+        self.assertEqual(discover.extract_ips(LXC_IFACES), ["10.0.0.51"])
+        self.assertEqual(discover.extract_ips(AGENT_IFACES["result"]), ["10.0.0.75", "172.30.32.1"])
 
     def test_static_ips_and_gateway(self):
-        cfg = {"net0": "name=eth0,bridge=vmbr0,gw=192.168.0.1,ip=192.168.0.58/22,type=veth", "net1": "name=e,ip=dhcp",
+        cfg = {"net0": "name=eth0,bridge=vmbr0,gw=10.0.0.1,ip=10.0.0.58/22,type=veth", "net1": "name=e,ip=dhcp",
                "cores": 2}
-        self.assertEqual(discover.static_ips(cfg), ["192.168.0.58"])
-        self.assertEqual(discover.config_gateway(cfg), "192.168.0.1")
+        self.assertEqual(discover.static_ips(cfg), ["10.0.0.58"])
+        self.assertEqual(discover.config_gateway(cfg), "10.0.0.1")
         self.assertIsNone(discover.config_gateway({"net0": "virtio=x,bridge=vmbr0"}))
 
     def test_static_ips_cloud_init(self):
@@ -54,14 +54,14 @@ class IpTests(unittest.TestCase):
         self.assertEqual(discover.config_gateway({"ipconfig0": "ip=192.168.1.30/24,gw=192.168.1.1"}), "192.168.1.1")
 
     def test_pick_primary_prefers_node_subnet(self):
-        self.assertEqual(discover.pick_primary(["172.30.32.1", "192.168.0.75"], "192.168.0.50"), "192.168.0.75")
-        self.assertEqual(discover.pick_primary(["172.30.32.1"], "192.168.0.50"), "172.30.32.1")
-        self.assertIsNone(discover.pick_primary([], "192.168.0.50"))
+        self.assertEqual(discover.pick_primary(["172.30.32.1", "10.0.0.75"], "10.0.0.50"), "10.0.0.75")
+        self.assertEqual(discover.pick_primary(["172.30.32.1"], "10.0.0.50"), "172.30.32.1")
+        self.assertIsNone(discover.pick_primary([], "10.0.0.50"))
 
     def test_guest_ips_qemu_via_agent(self):
         pve = FakePve()
         g = {"node": "n1", "type": "qemu", "vmid": 103, "running": True}
-        self.assertEqual(discover.guest_ips(pve, g, {}, {}, 0), ["192.168.0.75", "172.30.32.1"])
+        self.assertEqual(discover.guest_ips(pve, g, {}, {}, 0), ["10.0.0.75", "172.30.32.1"])
 
     def test_ips_fallback_when_agent_missing(self):
         pve, cache = FakePve(agent=False), {}
@@ -74,7 +74,7 @@ class IpTests(unittest.TestCase):
 
     def test_explicit_ip_comes_first(self):
         g = {"node": "n1", "type": "lxc", "vmid": 101, "running": True}
-        self.assertEqual(discover.guest_ips(FakePve(), g, {"ip": "192.168.0.99"}, {}, 0), ["192.168.0.99", "192.168.0.51"])
+        self.assertEqual(discover.guest_ips(FakePve(), g, {"ip": "10.0.0.99"}, {}, 0), ["10.0.0.99", "10.0.0.51"])
 
     def test_stopped_guest_uses_static_config_only(self):
         pve = FakePve()
@@ -189,10 +189,10 @@ class PlanTests(unittest.TestCase):
             101: [F(53, "DNS server", kind="dns"), F(80, "AdGuard Home")],
             "router": [F(80, "Router", rank=99)],
         }
-        self.guests = [{"vmid": 104, "name": "ha-proxy", "ip": "192.168.0.53"},
-                       {"vmid": 101, "name": "adguard", "ip": "192.168.0.51"}]
-        self.router = {"name": "Router", "ip": "192.168.0.1"}
-        self.nodes = [{"name": "home", "ip": "192.168.0.50"}]
+        self.guests = [{"vmid": 104, "name": "ha-proxy", "ip": "10.0.0.53"},
+                       {"vmid": 101, "name": "adguard", "ip": "10.0.0.51"}]
+        self.router = {"name": "Router", "ip": "10.0.0.1"}
+        self.nodes = [{"name": "home", "ip": "10.0.0.50"}]
 
     def plan(self, ov=None):
         return {c["id"]: c for c in discover.plan_checks(self.services, self.guests, self.router, self.nodes,
@@ -205,16 +205,16 @@ class PlanTests(unittest.TestCase):
         self.assertEqual((p["node:home"]["kind"], p["node:home"]["sni"], p["node:home"]["cafile"]),
                          ("tls", "home", "/etc/homelab-pulse/pve-ca.pem"))
         self.assertEqual(p["node:home"]["target"], "home")
-        self.assertEqual(p["101:53"], {"id": "101:53", "name": "DNS server", "kind": "dns", "server": "192.168.0.51",
+        self.assertEqual(p["101:53"], {"id": "101:53", "name": "DNS server", "kind": "dns", "server": "10.0.0.51",
                                        "qname": "doubleclick.net", "target": 101, "port": 53, "product": "DNS server",
                                        "guest": "adguard", "source": "discovered"})
         self.assertEqual((p["104:443"]["kind"], p["104:443"]["verify"]), ("tls", False))
-        self.assertEqual(p["101:80"]["url"], "http://192.168.0.51:80/")
+        self.assertEqual(p["101:80"]["url"], "http://10.0.0.51:80/")
         self.assertEqual((p["router:80"]["target"], p["router:80"]["kind"]), ("router", "http"))
 
     def test_plan_checks_precedence(self):
         ov = {"internet": False, "hide_checks": ["101:80"],
-              "checks": [{"id": "ha-proxy", "name": "Remote access (HTTPS)", "kind": "tls", "host": "192.168.0.53",
+              "checks": [{"id": "ha-proxy", "name": "Remote access (HTTPS)", "kind": "tls", "host": "10.0.0.53",
                           "port": 443, "sni": "home.example.org", "target": 104}]}
         p = self.plan(ov)
         self.assertNotIn("internet", p)
@@ -229,7 +229,7 @@ class PlanTests(unittest.TestCase):
     def test_quiet_services_get_no_periodic_check(self):
         p = self.plan()
         self.assertNotIn("104:22", p)                            # SSH: listed on the guest, not hammered every 15 s
-        p = self.plan({"checks": [{"id": "ssh-proxy", "name": "SSH", "kind": "tcp", "host": "192.168.0.53",
+        p = self.plan({"checks": [{"id": "ssh-proxy", "name": "SSH", "kind": "tcp", "host": "10.0.0.53",
                                    "port": 22, "target": 104}]})
         self.assertIn("ssh-proxy", p)                            # but an explicit override still works
 

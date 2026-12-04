@@ -14,14 +14,14 @@ class ClientTests(unittest.TestCase):
         self.assertLessEqual(public(sources.PveClient), public(demo.DemoPve))
 
     def test_tls_name_autodetect(self):
-        c = sources.PveClient("192.168.0.50", 8006, "pulse@pve!dash=x", None)
+        c = sources.PveClient("10.0.0.50", 8006, "pulse@pve!dash=x", None)
         calls = []
 
         def fake_get(path, check_name=True):
             calls.append((path, check_name, c.tls_name))
             if path == "/cluster/status":
                 return [{"type": "cluster", "name": "lab"}, {"type": "node", "name": "pve2", "local": 0},
-                        {"type": "node", "name": "home", "local": 1, "ip": "192.168.0.50"}]
+                        {"type": "node", "name": "home", "local": 1, "ip": "10.0.0.50"}]
             return []
         c._request = fake_get
         c.resources()

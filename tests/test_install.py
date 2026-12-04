@@ -12,7 +12,7 @@ STUBS = {
     "pveversion": 'echo "pve-manager/9.2.20/49318c671b82f31e (running kernel: 7.0.14-19-pve)"',
     "pvesh": r'''case "$*" in
   "get /cluster/nextid"*) echo 112 ;;
-  "get /cluster/status"*) echo '[{"type":"cluster","name":"lab"},{"type":"node","name":"home","ip":"192.168.0.50","local":1}]' ;;
+  "get /cluster/status"*) echo '[{"type":"cluster","name":"lab"},{"type":"node","name":"home","ip":"10.0.0.50","local":1}]' ;;
   *) echo "[]" ;;
 esac''',
     "pvesm": r'''case "$*" in
@@ -69,15 +69,15 @@ class InstallDryRunTests(unittest.TestCase):
         self.assertIn("+ pveum user add pulse@pve", out)
         self.assertIn("+ pveum acl modify / --users pulse@pve --roles PVEAuditor", out)
         self.assertIn("+ pveum user token add pulse@pve ct112 --privsep 0", out)
-        self.assertIn("PULSE_PVE_HOST=192.168.0.50", out)
+        self.assertIn("PULSE_PVE_HOST=10.0.0.50", out)
         self.assertNotIn("UNEXPECTED", r.stderr)
 
     def test_static_ip_and_options(self):
-        r = self.run_install("--vmid", "150", "--storage", "fast", "--bridge", "vmbr1", "--ip", "192.168.0.61/22",
-                             "--gw", "192.168.0.1")
+        r = self.run_install("--vmid", "150", "--storage", "fast", "--bridge", "vmbr1", "--ip", "10.0.0.61/22",
+                             "--gw", "10.0.0.1")
         self.assertEqual(r.returncode, 0, r.stderr + r.stdout)
         self.assertIn("+ pct create 150 ", r.stdout)
-        self.assertIn("--net0 name=eth0,bridge=vmbr1,ip=192.168.0.61/22,gw=192.168.0.1", r.stdout)
+        self.assertIn("--net0 name=eth0,bridge=vmbr1,ip=10.0.0.61/22,gw=10.0.0.1", r.stdout)
         self.assertIn("--rootfs fast:4", r.stdout)
 
     def test_upgrade_found_by_tag_keeps_token(self):
@@ -87,7 +87,7 @@ class InstallDryRunTests(unittest.TestCase):
         self.assertNotIn("pct create", r.stdout)
         self.assertNotIn("token add", r.stdout)                      # existing token is kept
         self.assertIn("/opt/homelab-pulse.prev", r.stdout)           # previous app kept for rollback
-        self.assertIn("PULSE_PVE_HOST=192.168.0.50", r.stdout)       # added to an env file that lacks it
+        self.assertIn("PULSE_PVE_HOST=10.0.0.50", r.stdout)       # added to an env file that lacks it
 
     def test_upgrade_by_vmid_adds_tag(self):
         r = self.run_install("--vmid", "110")
@@ -128,7 +128,7 @@ class InstallDryRunTests(unittest.TestCase):
                      "ssh-keygen",
                      'restrict,command="/usr/local/sbin/pulse-heal-gate",from="',
                      "pulse-heal-ct110",
-                     "PULSE_HEAL_GATE=root@192.168.0.50"):
+                     "PULSE_HEAL_GATE=root@10.0.0.50"):
             self.assertIn(part, out, part)
         self.assertIn("Self-healing: installed in dry-run mode", out)
 
@@ -209,7 +209,7 @@ class InstallHostsTests(unittest.TestCase):
         self.assertNotIn("Downloading", out)
 
     def test_add_host_label_and_next_slot(self):
-        have = '{"label": "nas", "slot": 1, "host": "192.168.0.80", "token": "pulse@pve!x=y"}'
+        have = '{"label": "nas", "slot": 1, "host": "10.0.0.80", "token": "pulse@pve!x=y"}'
         r = self.run_install("--add-host", host_line(), "--label", "gpu", env_extra={"TAGGED": "1", "HOSTS": have})
         self.assertEqual(r.returncode, 0, r.stderr + r.stdout)
         self.assertIn("Connecting gpu (192.168.1.70, node Pve-GPU, slot 2)", r.stdout)
@@ -220,7 +220,7 @@ class InstallHostsTests(unittest.TestCase):
         self.assertIn("slot 3)", r.stdout)
 
     def test_add_host_refuses_own_cluster_and_duplicates(self):
-        r = self.run_install("--add-host", host_line(host="192.168.0.50"), env_extra={"TAGGED": "1"})
+        r = self.run_install("--add-host", host_line(host="10.0.0.50"), env_extra={"TAGGED": "1"})
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("node of this cluster", r.stderr)
         have = '{"label": "big", "slot": 1, "host": "192.168.1.70", "token": "pulse@pve!x=y"}'

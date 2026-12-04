@@ -269,13 +269,13 @@ if __name__ == "__main__":
 
 class BuiltinNetSpecsTests(unittest.TestCase):
     def test_plan_checks_adds_gateway_and_dns(self):
-        specs = discover.plan_checks({}, [], {"ip": "192.168.0.1", "name": "Router"}, [], {}, None)
+        specs = discover.plan_checks({}, [], {"ip": "10.0.0.1", "name": "Router"}, [], {}, None)
         by_id = {s["id"]: s for s in specs}
         self.assertEqual(by_id["gateway"]["kind"], "ping")
-        self.assertEqual(by_id["gateway"]["host"], "192.168.0.1")
+        self.assertEqual(by_id["gateway"]["host"], "10.0.0.1")
         self.assertEqual(by_id["gateway"]["target"], "gateway")
         self.assertEqual(by_id["dns-lab"]["kind"], "resolve")
-        self.assertEqual(by_id["dns-lab"]["server"], "192.168.0.1")
+        self.assertEqual(by_id["dns-lab"]["server"], "10.0.0.1")
 
     def test_no_router_no_gateway_specs(self):
         ids = {s["id"] for s in discover.plan_checks({}, [], None, [], {}, None)}
@@ -301,11 +301,11 @@ class NetConditionTests(unittest.TestCase):
     def test_gateway_probe_becomes_gateway_down(self):
         snap = self._snap(
             [{"id": "gateway", "name": "Gateway", "up": False, "target": "gateway"}],
-            router={"ip": "192.168.0.1", "name": "Router"})
+            router={"ip": "10.0.0.1", "name": "Router"})
         conds = collect.build_conditions(snap, {}, [], 1000.0)
         self.assertEqual(conds[0]["kind"], "gateway_down")
         self.assertEqual(conds[0]["key"], "net:gateway")
-        self.assertIn("192.168.0.1", conds[0]["title"])
+        self.assertIn("10.0.0.1", conds[0]["title"])
         self.assertEqual(conds[0]["severity"], "critical")
 
     def test_dns_probe_becomes_dns_broken(self):
@@ -442,24 +442,24 @@ class DiscoveryDiffTests(unittest.TestCase):
 
     def test_ip_change_detected(self):
         st = self._store()
-        st.put("last_ips", {"101": "192.168.0.52"})
-        conds = collect.diff_ips(st, {101: "192.168.0.53"}, {101: ("paperless", "pve")}, 1000.0)
+        st.put("last_ips", {"101": "10.0.0.52"})
+        conds = collect.diff_ips(st, {101: "10.0.0.53"}, {101: ("paperless", "pve")}, 1000.0)
         self.assertEqual(conds[0]["kind"], "ip_changed")
         self.assertEqual(conds[0]["key"], "guest:101:ip")
-        self.assertIn("192.168.0.52", conds[0]["title"])
-        self.assertIn("192.168.0.53", conds[0]["title"])
-        self.assertEqual(st.get("last_ips"), {"101": "192.168.0.53"})
+        self.assertIn("10.0.0.52", conds[0]["title"])
+        self.assertIn("10.0.0.53", conds[0]["title"])
+        self.assertEqual(st.get("last_ips"), {"101": "10.0.0.53"})
 
     def test_ip_first_sight_silent(self):
         st = self._store()
-        conds = collect.diff_ips(st, {101: "192.168.0.52"}, {101: ("paperless", "pve")}, 1000.0)
+        conds = collect.diff_ips(st, {101: "10.0.0.52"}, {101: ("paperless", "pve")}, 1000.0)
         self.assertEqual(conds, [])
-        self.assertEqual(st.get("last_ips"), {"101": "192.168.0.52"})
+        self.assertEqual(st.get("last_ips"), {"101": "10.0.0.52"})
 
     def test_ip_unchanged_silent(self):
         st = self._store()
-        st.put("last_ips", {"101": "192.168.0.52"})
-        conds = collect.diff_ips(st, {101: "192.168.0.52"}, {101: ("paperless", "pve")}, 1000.0)
+        st.put("last_ips", {"101": "10.0.0.52"})
+        conds = collect.diff_ips(st, {101: "10.0.0.52"}, {101: ("paperless", "pve")}, 1000.0)
         self.assertEqual(conds, [])
 
     def test_diff_kinds_default_on(self):
